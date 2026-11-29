@@ -86,6 +86,14 @@ wss.on("connection", (c) => {
     if (!m || typeof m.t !== "string") return;
     switch (m.t) {
       case "hello":
+        // same device reconnecting (app restart / wifi blip): drop its old socket so it can't linger as a ghost
+        c.uid = String(m.uid || "").replace(/[^a-zA-Z0-9]/g, "").slice(0, 24);
+        if (c.uid) {
+          for (const o of wss.clients) if (o !== c && o.uid === c.uid) {
+            leave(o);
+            o.terminate();
+          }
+        }
         c.name = clean(m.name, 10) || "MONKE";
         c.color = String(m.color || "9e663d").replace(/[^0-9a-fA-F]/g, "").slice(0, 8);
         join(c, null);
@@ -119,7 +127,7 @@ setInterval(() => {
     c.alive = false;
     c.ping();
   }
-}, 10000);
+}, 5000); // a vanished headset is gone within ~10 s
 
 server.listen(PORT, () => console.log("monkey mines server on port " + PORT));
 module.exports = { server, rooms };
