@@ -317,8 +317,8 @@ function okMove(c, sc, h, t) {
   return Object.values(LEVELS.spawns).some((s) => dist(h, s) <= SPAWN_R);
 }
 
-// Owners run the mod menu (speed boost, pull mod, complete level): they skip movement and reach checks.
-const isOwner = (c) => c.acct && c.acct.rank === "owner";
+// Staff (admins + owner) run the mod menu (speed boost, pull mod, complete level): they skip movement and reach checks.
+const isStaff = (c) => c.acct && RANKS[c.acct.rank] >= RANKS.admin;
 
 function onState(c, m) {
   const sc = typeof m.sc === "string" ? m.sc : "";
@@ -331,7 +331,7 @@ function onState(c, m) {
   if (dist(h, l) > ARM || dist(h, r) > ARM) return strike(c, 1, "hands too far from head", "arms");
   const t = now();
   // rejected movement keeps the last good position as the anchor, so a teleport can't be "walked off"
-  if (!isOwner(c) && !okMove(c, sc, h, t)) return strike(c, 1, "impossible movement", "move");
+  if (!isStaff(c) && !okMove(c, sc, h, t)) return strike(c, 1, "impossible movement", "move");
   c.scene = sc;
   c.h = h;
   c.ht = t;
@@ -368,7 +368,7 @@ function onOre(c, m) {
   if (!Number.isInteger(i) || i < 0 || i >= LEVELS.ores.length) return strike(c, 3, "bad ore index");
   if (run.level !== "cave" || run.ores.has(i)) return; // a teammate got it first / quota already met: harmless race
   const o = LEVELS.ores[i];
-  if (!isOwner(c) && (!c.h || dist(c.h, o) > REACH)) return strike(c, 3, "ore mined from far away");
+  if (!isStaff(c) && (!c.h || dist(c.h, o) > REACH)) return strike(c, 3, "ore mined from far away");
   run.ores.add(i);
   run.money += o[3]; // money is the server's sum of real ore values, never a client number
   if (run.money >= LEVELS.quota) run.level = "mall";
@@ -382,7 +382,7 @@ function onCart(c, m) {
   if (!Number.isInteger(i) || i < 0 || i >= LEVELS.carts.length) return strike(c, 3, "bad cart index");
   if (run.level !== "mall") return strike(c, 3, "cart before the quota was met");
   if (run.carts.has(i)) return;
-  if (!isOwner(c) && (!c.h || dist(c.h, LEVELS.carts[i]) > REACH)) return strike(c, 3, "cart touched from far away");
+  if (!isStaff(c) && (!c.h || dist(c.h, LEVELS.carts[i]) > REACH)) return strike(c, 3, "cart touched from far away");
   run.carts.add(i);
   broadcast(c.room, { t: "cart", id: c.id, run: run.id, i }, c);
 }
