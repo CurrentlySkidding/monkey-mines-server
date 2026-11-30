@@ -197,6 +197,10 @@ async function main() {
   await until(() => last(a, "you").rank === "owner");
   assert.strictEqual(last(a, "you").rank, "owner", "server says owner");
   assert.ok(await until(() => b.inbox.some((m) => m.t === "look" && m.id === a.sid && m.rank === "owner")), "room sees the OWNER tag");
+  // owners skip the movement check (mod menu: speed boost / pull mod)
+  const far = [500, 400.6, 500];
+  tx(a, { t: "s", sc: "lobby", h: far, y: 0, l: [...far, 0, 0, 0, 1], r: [...far, 0, 0, 0, 1] });
+  assert.ok(await until(() => b.inbox.some((m) => m.t === "s" && m.id === a.sid && m.h[0] === 500)), "owner moves freely");
   await wait(2100);
   tx(b, { t: "claim", code: "testowner123" });
   assert.ok(/already used/.test((await modres(b, 1)).msg), "claim code is one-time");
